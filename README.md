@@ -18,7 +18,7 @@ Windows 10/11 x64 · Python + PySide6 + OpenGL · 支持 DeepSeek / OpenAI 兼�
 
 ## 快速开始（免安装）
 
-1. 到 [Releases](../../releases) 下载 `CS2聊天翻译助手_v4.5.exe`
+1. 到 [Releases](../../releases/download/v4.5/CS2-Chat-Translator-v4.5-win-x64.exe) 下载 `CS2-Chat-Translator-v4.5-win-x64.exe`（约 47 MB）
 2. 完全退出游戏
 3. Steam → 库 → 右键 **Counter-Strike 2** → 属性 → 通用 → 启动选项加入：
 
@@ -82,6 +82,12 @@ pyinstaller --noconfirm --windowed --onefile --name CS2聊天翻译助手 --icon
 ## 免责声明
 
 仅读取游戏本地日志，不注入、不修改游戏内存，不提供任何游戏内优势。使用第三方翻译接口请遵守对应服务条款。
+
+## 校验
+
+```
+SHA-256  52826055137bad5b08c2f694de4f60c48c757595bb8a28c8d1a4fbc89ebce113
+```
 
 ## 许可
 
