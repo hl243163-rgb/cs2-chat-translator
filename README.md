@@ -45,68 +45,69 @@ CS2 的国际服经常有俄语、英语、葡语玩家。游戏内输入法切�
 ### 聊天翻译
 
 - 监听 CS2 的 `console.log`（需要启动项 `-condebug`）
-- 自动识别四类消息，可分别开关：
-  - 玩家聊天（含队伍 / 全体）
-  - 服务器公告
+- 自动识别五类消息，可分别开关：
+  - 玩家聊天（含队伍 / 全体，兼容 `[ALL]`/`(ALL)`/`[TEAM]`/`(TEAM)` 与点位后缀 `@`/`﹫`）
+  - 服务器公告（默认关闭，不会把带 `★`/`.gg`/`admin` 的真实玩家误判为服务器）
   - 系统消息
   - Bot 发言
-- 过滤自己发的消息（`own_name` 可填你的游戏名）
-- 保留原文对照显示（`显示原文` 开关）
-- 解析时处理了 CS2 日志里的**全角冒号**和**零宽字符**，不会出现「识别到作者却翻译不了」的情况
+  - 我自己的消息（`own_name` 填你的游戏名，气泡模式下右对齐显示）
+- 保留原文对照显示（`显示原文` 开关实时生效）
+- 解析时处理了 CS2 日志里的**全角冒号**、**零宽字符**，并完整支持日/韩/俄/阿拉伯/泰/欧文等多语种消息
 
 ### 反向翻译（说外语）
 
 - 底部输入中文 → 选目标语言 → 「翻译并复制」
-- 复制后直接进游戏 `Ctrl+V` 发送
-- 目标语言内置英/日/韩/俄/葡/西/法等
+- 复制后直接进游戏 `Ctrl+V` 发送（翻译中自动防抖，仅在输入框未被继续编辑时清空）
+- 目标语言内置英/日/韩/俄/波/葡/德/西/法 9 种语言
 
 ### 窗口与显示
 
-- 置顶、透明度、尺寸与位置记忆
-- 三种布局：**列表 / 悬浮字幕 / 紧凑**
-- 10 套配色皮肤（A–J），一键切换
+- 置顶、透明度、尺寸与位置记忆（多屏/DPI 切换自动钳位在可见屏幕内）
+- 三种布局：**列表（`list`） / 悬浮字幕（`subtitle`） / 紧凑单行（`compact`）**
+- 10 套配色皮肤（A–J），一键切换（设置窗口实时预览，点「取消」无损回滚）
 - 字号、字体、文字颜色（正文 / 译文 / 名字 / 时间戳）可单独设置
-- 高 DPI 感知：150% 缩放也是 1:1 物理像素绘制，文字不糊
+- 高 DPI 适配：文字层按 `devicePixelRatioF()` 1:1 物理像素绘制，不发虚
 
 ### 动态背景
 
-- 静态图片：实时运镜（Ken Burns 缓慢缩放平移）
-- GIF / 动态 WebP：逐帧播放，**按文件里的真实帧时长**播放（不是固定 30fps 硬编码）
-- 视频可先转成 WebP/GIF 再用（仓库带 `视频转背景.bat` 思路，见 [技术细节](#技术细节)）
+- 静态图片：实时运镜（Ken Burns 缓慢缩放平移，自动模式下默认 30 fps 节能）
+- GIF / 动态 WebP：逐帧播放，**按文件里的真实帧时长**播放（WebP 直接解析 `ANMF` 块，避免加载卡顿）
+- 无背景且无字幕淡出动画时自动暂停渲染定时器，不占用游戏帧率
 - 背景暗化滑块（`bg_dim`），保证文字对比度
-- GPU 渲染（OpenGL 3.3），窗口多大都能跑满刷新率，右下角显示实时 FPS
+- GPU 渲染（OpenGL 3.3），右下角显示实时 FPS
 
-### 稳定性
+### 安全与稳定性
 
-- 所有 Qt 信号/定时器/按钮槽函数包了异常保护，单个槽报错不会拖垮整个程序
-- 崩溃时写 `crash.log`，方便定位
-- 日志文件被游戏占用 / 滚动到新文件时自动重连
-- 翻译请求失败自动降级：DeepSeek → MyMemory 免费接口
-- 接口限流（429）单独处理，不会把错误文本翻译成聊天内容
+- **防 Prompt 注入与额度保护**：玩家聊天经 `<chat>...</chat>` XML 分隔隔离、按输入长度动态限制 `max_tokens`、翻译队列上限（80 条，超出丢弃最旧）、单玩家刷屏限流，以及 HTTP `401`/`402`/`403` 自动熔断告警
+- **网络与隐私保护**：AI 接口强制 `https://`（仅本地回环 `localhost`/`127.0.0.1`/`[::1]` 允许 `http://`）；配置代理后严格走代理绝不静默直连；配置 AI Key 后默认**不**向第三方 MyMemory 降级外泄聊天（可在设置中手动勾选 `fallback_mymemory` 开启）
+- **密钥与日志保护**：配置文件存放在 `%LOCALAPPDATA%\CS2ChatTranslator\config.json`（首次运行自动迁移旧版同目录配置），Windows 下使用 DPAPI 加密保护 `api_key`；调试日志 `debug_raw.log` 自动脱敏 `password`/`rcon_password`/`connect` 并按 10 MB 轮转
+- 所有 Qt 信号/定时器/按钮槽函数包了异常保护，崩溃时写 `crash.log`
+- 日志文件被游戏占用 / 截断 / 重启替换时自动检测重连（基于 inode/ctime/size）
+- 接口限流（429）单独处理并限制总重试超时预算
 
 ### 其它
 
-- 系统托盘：显示/隐藏窗口、开始/停止监听、设置、退出
-- 开机自启（写注册表 Run 项）
-- 调试模式：把原始日志行与解析结果写到 `debug_raw.log`
+- 系统托盘：显示/隐藏窗口、开始/停止监听、设置、退出（打包已内嵌图标资源）
+- 开机自启（写注册表 Run 项，源码运行自动选用 `pythonw.exe`）
+- 调试模式：把脱敏后的原始日志行与解析结果写到 `debug_raw.log`
 
 ## 工作原理
 
 ```
 console.log (CS2 持续写入)
       │
-      ├─ LogWatcher       每 0.3s 读新增字节，处理滚屏/截断
+      ├─ LogWatcher       每 0.2s 分块增量读取，检测截断/替换后自动重置
       │
-      ├─ parse_chat()     正则解析聊天行，分离 [名字] [类型] [内容]
+      ├─ parse_chat()     正则解析聊天行，分离 [名字] [类型] [内容]（支持多语种与点位后缀）
       │
       ├─ classify()       归类：玩家 / 服务器 / 系统 / Bot / 自己
       │
-      ├─ TranslateWorker  队列 + 后台线程，批量请求翻译接口
+      ├─ TranslateWorker  有界队列 + 单人限流 + 熔断保护 + 后台线程
       │       │
-      │       ├─ DeepSeek / OpenAI 兼容（配置了 api_key）
-      │       └─ MyMemory 免费接口（兜底，无需 Key）
+      │       ├─ DeepSeek / OpenAI 兼容（配置了 api_key，防注入 XML 隔离）
+      │       └─ MyMemory 免费接口（无 Key 时使用，或手动开启 fallback_mymemory）
       │
-      └─ LogView (QPainter)  叠在 OpenGL 背景上绘制，带描边
+      └─ LogView (OpenGL + QPainter)  GPU 背景 + 高 DPI 描边文字层
 ```
 
 要点：
@@ -151,7 +152,9 @@ console.log (CS2 持续写入)
 
 不配置也能用：默认走 MyMemory 免费接口，速度一般、有频率限制。
 
-想要稳定和更好的质量，填一个 DeepSeek Key（或任何 OpenAI 兼容接口）：
+想要稳定和更好的质量，建议在软件「⚙ 设置」中填写 DeepSeek Key（或任何 OpenAI 兼容接口，保存后立即生效，无需重启；Windows 下 `api_key` 会自动使用 DPAPI 加密落盘）。
+
+如果手动编辑配置文件（`%LOCALAPPDATA%\CS2ChatTranslator\config.json`）：
 
 ```json
 {
@@ -161,44 +164,44 @@ console.log (CS2 持续写入)
 }
 ```
 
-改完保存，重启程序生效。**不要把 `config.json` 提交到任何公开仓库。**
+首次读取明文 `api_key` 时会自动迁移为加密存储。**不要把 `config.json` 提交到任何公开仓库。**
 
 ## 配置详解
 
-`config.json` 字段（首次运行自动生成在程序同目录）：
+`config.json` 存放在 `%LOCALAPPDATA%\CS2ChatTranslator\config.json`（若旧版程序同目录已有 `config.json`，首次运行会自动迁移）：
 
 | 字段 | 类型 | 默认 | 说明 |
 |---|---|---|---|
 | `log_path` | string | 自动探测 | CS2 `console.log` 路径 |
-| `api_base` | string | `https://api.deepseek.com/v1` | 翻译接口地址，OpenAI 兼容 |
-| `api_key` | string | 空 | 接口密钥，留空走 MyMemory |
+| `api_base` | string | `https://api.deepseek.com/v1` | 翻译接口地址（须 `https://`，本地回环允许 `http://`） |
+| `api_key` | string | 空 | 接口密钥（落盘自动 DPAPI 加密），留空走 MyMemory |
 | `api_model` | string | `deepseek-chat` | 模型名 |
-| `target_lang` | string | `英语（en）` | 目标语言 |
-| `own_name` | string | 空 | 你的游戏名，用于过滤自己的消息 |
+| `fallback_mymemory` | bool | false | AI 失败时是否降级到 MyMemory（默认关闭防泄露） |
+| `target_lang` | string | `英语（en）` | 反向翻译目标语言（支持英/日/韩/俄/波/葡/德/西/法） |
+| `own_name` | string | 空 | 你的游戏名，用于识别自己的消息（自动剥离 `@` 点位后缀） |
 | `mm_email` | string | 空 | MyMemory 可选邮箱，提高免费额度 |
-| `proxy` | string | 空 | HTTP 代理，如 `http://127.0.0.1:7890` |
+| `proxy` | string | 空 | HTTP 代理，如 `http://127.0.0.1:7890`（启用后绝不静默直连） |
 | `tr_player` | bool | true | 翻译玩家聊天 |
-| `tr_server` | bool | true | 翻译服务器公告 |
+| `tr_server` | bool | false | 翻译服务器公告 |
 | `tr_system` | bool | true | 翻译系统消息 |
 | `tr_bot` | bool | true | 翻译 Bot 发言 |
-| `tr_self` | bool | true | 是否显示自己的消息 |
-| `show_orig` | bool | true | 显示原文 |
+| `tr_self` | bool | true | 是否翻译/显示自己的消息 |
+| `show_orig` | bool | true | 显示原文（实时切换） |
 | `topmost` | bool | true | 窗口置顶 |
 | `alpha` | float | 1.0 | 窗口透明度 0.3–1.0 |
-| `width` / `height` / `x` / `y` | int | — | 窗口尺寸与位置（自动记忆） |
-| `layout_mode` | string | `list` | `list` / `float` / `compact` |
+| `width` / `height` / `x` / `y` | int | — | 窗口尺寸与位置（逻辑坐标记忆，启动自动屏幕钳位） |
+| `layout_mode` | string | `list` | `list` / `subtitle` / `compact` |
 | `ui_theme` | string | `B` | 皮肤 A–J |
 | `font_family` | string | `Microsoft YaHei UI` | 字体 |
-| `font_size` | int | 10 | 字号 |
+| `font_size` | int | 11 | 字号 |
 | `color_fg` / `color_trans` / `color_name` / `color_ts` | string | 空 | 自定义颜色，空则用皮肤默认 |
 | `bg_image` | string | 空 | 背景图 / GIF / 动态 WebP 路径 |
-| `bg_dim` | float | 0.35 | 背景暗化 0–1 |
-| `bg_fit` | string | `stretch` | `stretch` / `contain` |
-| `bg_fps` | int | 0 | 0 = 按文件帧时长播放；>0 强制该帧率 |
-| `dpi_aware` | bool | true | 高 DPI 感知 |
+| `bg_dim` | float | 0.55 | 背景暗化 0–0.9 |
+| `bg_fit` | string | `cover` | `cover` / `contain` / `stretch` |
+| `bg_fps` | int | 0 | 0 = 自动节能（无背景停止刷新；静图 30fps；动图按帧时长）；>0 指定上限 |
 | `close_to_tray` | bool | false | 关闭时最小化到托盘 |
 | `autostart` | bool | false | 开机自启 |
-| `debug` | bool | false | 写调试日志 `debug_raw.log` |
+| `debug` | bool | false | 写脱敏调试日志 `debug_raw.log`（10 MB 自动轮转） |
 
 ## 从源码运行
 
@@ -211,7 +214,7 @@ pip install -r requirements.txt
 python src/cs2_chat_translator_qt.py
 ```
 
-要求 Python 3.10+、PySide6 6.5+、PyOpenGL 3.1+。
+要求 Python 3.10+、PySide6 6.5+、PyOpenGL 3.1+、Pillow 10.0+。
 
 ## 自己打包 EXE
 
@@ -220,10 +223,11 @@ python src/cs2_chat_translator_qt.py
 **命令行**：
 
 ```bash
-pip install pyinstaller
+pip install -r requirements.txt pyinstaller
 pyinstaller --noconfirm --clean --windowed --onefile ^
   --name CS2-Chat-Translator ^
   --icon app_icon.ico ^
+  --add-data "app_icon.ico;." ^
   src/cs2_chat_translator_qt.py
 ```
 
@@ -251,10 +255,10 @@ git push origin v4.6
 看窗口下方状态是否「监听中」；确认 `log_path` 指向的确实是当前游戏的 `console.log`；打开「调试」看 `debug_raw.log` 里有没有原始行。
 
 **Q：翻译很慢 / 提示限流？**
-MyMemory 免费接口有频率限制，连续刷屏会 429。建议配置 DeepSeek Key；或在设置里调大请求间隔。
+MyMemory 免费接口有频率限制，连续刷屏会 429。建议配置 DeepSeek Key，并可按需填写 `mm_email` 提高免费额度。
 
 **Q：翻译结果为空？**
-检查 `api_base` 是否以 `/v1` 结尾（DeepSeek 是 `https://api.deepseek.com/v1`），Key 是否有效，网络是否需要 `proxy`。
+检查 `api_base` 是否以 `/v1` 结尾且使用 `https://`（DeepSeek 是 `https://api.deepseek.com/v1`，本地 Ollama 等允许 `http://127.0.0.1:...`），Key 是否有效，网络是否需要 `proxy`。
 
 **Q：窗口在游戏里显示不出来？**
 CS2 用独占全屏时任何窗口都无法覆盖，请把游戏改成「无边框窗口」；程序本身保持置顶即可。
@@ -263,26 +267,28 @@ CS2 用独占全屏时任何窗口都无法覆盖，请把游戏改成「无边�
 只读本地文本日志，不注入、不读游戏内存、不写游戏文件——和反作弊没有交集。但任何第三方工具都无法给出绝对保证，介意的话不要用。
 
 **Q：支持俄语/其它语言吗？**
-接口侧支持中英日韩俄葡西法等，`target_lang` 下拉里选。
+支持中英日韩俄波葡德西法以及阿拉伯、泰语等多语种聊天识别，反向翻译目标语言在底部 `target_lang` 下拉里选。
 
 ## 技术细节
 
 | 模块 | 实现 |
 |---|---|
-| 日志读取 | `LogWatcher` 按偏移增量读取；检测文件截断/替换后自动重置 |
-| 聊天解析 | `parse_chat()` 处理全角冒号、零宽字符、`(TEAM)`/`(ALL)` 标记；`classify()` 归类来源 |
-| 翻译 | `TranslateWorker` 后台线程 + 队列；`Translator` 统一 OpenAI 兼容协议；失败降级 MyMemory |
-| 限流 | `RateLimited` 异常识别 429，退避重试 |
-| 渲染 | `QOpenGLWidget` 画背景（`Backdrop` 管理纹理），`QPainter` 画文字层，`devicePixelRatioF()` 适配缩放 |
-| 动图 | `webp_durations()` 直接解析 WebP `ANMF` 块拿每帧时长，不依赖 Pillow |
-| 预取 | 背景帧后台预取，`_decode_lock` 保证线程安全，`MAX_BUFFER` 限制内存 |
+| 日志读取 | `LogWatcher` 分块增量读取（64 KB 上限），按 `(st_ino, st_ctime, st_size)` 检测截断/替换后自动重置 |
+| 聊天解析 | `parse_chat()` 处理全角冒号、零宽字符、`[ALL]`/`(ALL)`/`[TEAM]`/`(TEAM)`、`@`/`﹫` 点位后缀与全 Unicode 语种；`classify()` 归类来源 |
+| 翻译 | `TranslateWorker` 有界队列（80）+ 单人限流 + 401/402/403 熔断；`Translator` XML `<chat>` 防注入隔离、LRU 缓存、严格代理不 Fail-Open、可选 MyMemory 降级 |
+| 限流 | `RateLimited` 异常识别 429，总超时预算内退避重试 |
+| 配置与安全 | 存 `%LOCALAPPDATA%\CS2ChatTranslator\`，Windows DPAPI 加密 `api_key`，调试日志敏感词脱敏与 10 MB 轮转 |
+| 渲染 | `QOpenGLWidget` 仅在 `paintGL`/`initializeGL` 内安全上传纹理与清理资源；无背景时停用定时器；`QPainter` 按 `devicePixelRatioF()` 绘制高 DPI 文字层 |
+| 动图 | `webp_durations()` 优先直接解析 WebP `ANMF` 块拿每帧时长，跳过全帧 seek 卡顿 |
+| 预取 | 背景帧后台预取，`_decode_lock` 保证线程安全，`MAX_BUFFER` 限制内存，停止时释放 PIL 句柄 |
 | 崩溃防护 | `safe()` 装饰所有槽函数，`install_crash_guard()` 捕获未处理异常写 `crash.log` |
-| 自启 | `set_autostart()` 写 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
+| 自启 | `set_autostart()` 写 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`（源码模式自动选用 `pythonw.exe`） |
 
 ## 版本历史
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
+| 4.6 | 2026-12 | 全面安全与稳定性加固：Prompt 注入 XML 隔离/队列上限/单人限流/401-403 熔断；`api_base` HTTPS 校验/代理不 Fail-Open/MyMemory 默认不外泄；`%LOCALAPPDATA%` + DPAPI 密钥加密 + 调试日志脱敏轮转；补齐 Pillow 依赖与托盘图标打包；修复 OpenGL 上下文/Mipmap/空转节能、线程泄漏、字幕模式/设置取消回滚、日韩等多语种解析 |
 | 4.5 | 2026-12 | 崩溃兜底与 `crash.log`；背景预取线程安全；拖动透明度滑块不再重复解码 |
 | 4.4 | 2026-12 | WebP 逐帧解码 + 真实帧时长；高 DPI 文字清晰度修复 |
 | 4.3 | 2026-12 | 多语言目标、翻译接口超时与降级 |
@@ -300,10 +306,12 @@ CS2 用独占全屏时任何窗口都无法覆盖，请把游戏改成「无边�
 ```
 cs2-chat-translator/
 ├── src/
-│   └── cs2_chat_translator_qt.py   # 全部源码（约 3000 行，单文件）
+│   └── cs2_chat_translator_qt.py   # 主程序源码（单文件）
+├── tests/
+│   └── test_core.py                # 核心逻辑单元测试
 ├── docs/
 │   └── screenshot-main.png         # 界面截图
-├── .github/workflows/release.yml   # 自动打包 + 发布
+├── .github/workflows/release.yml   # 自动测试 + 打包 + 发布
 ├── build.bat                        # 本地一键打包
 ├── config.example.json              # 脱敏配置模板
 ├── requirements.txt
@@ -312,12 +320,12 @@ cs2-chat-translator/
 └── README.md
 ```
 
-程序运行时还会在**自身目录**生成（已被 `.gitignore` 排除）：
+程序运行时会在 `%LOCALAPPDATA%\CS2ChatTranslator\` 生成用户数据：
 
 ```
-config.json     你的设置（含 API Key，不要上传）
-debug_raw.log   调试日志（开启「调试」后）
-crash.log       崩溃记录
+config.json       你的设置（api_key 在 Windows 下以 DPAPI 加密，不要上传）
+debug_raw.log     脱敏调试日志（开启「调试」后，满 10 MB 轮转至 debug_raw.log.1）
+crash.log         崩溃记录
 ```
 
 ## 免责声明

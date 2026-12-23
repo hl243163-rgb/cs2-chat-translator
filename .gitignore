@@ -3,6 +3,8 @@ config.json
 config.json.bak*
 crash.log
 debug_raw.log
+debug_raw.log.*
+_gl.log
 
 # 构建产物
 dist/

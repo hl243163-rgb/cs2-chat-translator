@@ -10,6 +10,7 @@ echo [2/3] 打包 EXE...
 python -m PyInstaller --noconfirm --clean --windowed --onefile ^
   --name CS2-Chat-Translator ^
   --icon app_icon.ico ^
+  --add-data "app_icon.ico;." ^
   src/cs2_chat_translator_qt.py || goto :fail
 
 echo [3/3] 完成
