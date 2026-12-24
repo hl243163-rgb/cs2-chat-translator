@@ -23,7 +23,7 @@ def _install_qt_gl_stubs():
             def __init__(self):
                 self._slots = []
 
-            def connect(self, fn):
+            def connect(self, fn, *args, **kwargs):
                 self._slots.append(fn)
 
             def emit(self, *args):
@@ -91,6 +91,17 @@ def _load_app_module():
 
 
 M = _load_app_module()
+
+
+def _connect_direct(sig, fn):
+    """Use DirectConnection under real PySide6 so worker-thread emits run without a Qt event loop."""
+    from PySide6.QtCore import Qt
+    ct = getattr(Qt, 'ConnectionType', None)
+    direct = getattr(ct, 'DirectConnection', None) if ct is not None else getattr(Qt, 'DirectConnection', None)
+    if direct is not None:
+        sig.connect(fn, direct)
+    else:
+        sig.connect(fn)
 
 
 class TestParser(unittest.TestCase):
@@ -423,8 +434,8 @@ class TestRateLimiterAndWorker(unittest.TestCase):
         # Test worker execution with AuthBillingError circuit breaker
         sys_msgs = []
         done_msgs = []
-        w.sig_sys.connect(sys_msgs.append)
-        w.sig_done.connect(lambda *a: done_msgs.append(a))
+        _connect_direct(w.sig_sys, sys_msgs.append)
+        _connect_direct(w.sig_done, lambda *a: done_msgs.append(a))
 
         tr = M.Translator(api_key='sk-bad')
         call_cnt = {'n': 0}
@@ -543,7 +554,7 @@ class TestWatcherGeometryAndPackaging(unittest.TestCase):
 
             lines = []
             w = M.LogWatcher(logp)
-            w.sig_line.connect(lines.append)
+            _connect_direct(w.sig_line, lines.append)
             w.start()
             try:
                 time.sleep(0.35)
