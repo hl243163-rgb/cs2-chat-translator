@@ -608,6 +608,11 @@ class TestWatcherGeometryAndPackaging(unittest.TestCase):
             bat = f.read()
         self.assertIn('--add-data "app_icon.ico;."', bat)
 
+        with open(os.path.join(REPO_ROOT, '.github', 'workflows', 'release.yml'), 'r', encoding='utf-8') as f:
+            wf = f.read()
+        self.assertIn('contents: read', wf)
+        self.assertIn('--add-data "app_icon.ico;."', wf)
+
         with open(os.path.join(REPO_ROOT, 'config.example.json'), 'r', encoding='utf-8') as f:
             ex = json.load(f)
         self.assertEqual(ex['log_path'], '')
